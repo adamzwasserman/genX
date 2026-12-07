@@ -4361,11 +4361,10 @@
             // ========================================
 
             const perfMetrics = {
-                fcp: null,
+                fcp: performance.getEntriesByName('first-contentful-paint', 'paint')[0]?.startTime ?? null,
                 lcp: null,
                 tbt: 0,
-                cls: 0,
-                // frameTime removed (misleading metric)
+                cls: 0
             };
 
             // Update display with color coding
@@ -4409,19 +4408,16 @@
 
             // Calculate simplified performance score
             function calculatePerformanceScore() {
+                if (perfMetrics.fcp === null || perfMetrics.lcp === null) return;
                 let score = 100;
 
                 // FCP weight: 10%
-                if (perfMetrics.fcp !== null) {
-                    if (perfMetrics.fcp > 3000) score -= 10;
-                    else if (perfMetrics.fcp > 1800) score -= 5;
-                }
+                if (perfMetrics.fcp > 3000) score -= 10;
+                else if (perfMetrics.fcp > 1800) score -= 5;
 
                 // LCP weight: 25%
-                if (perfMetrics.lcp !== null) {
-                    if (perfMetrics.lcp > 4000) score -= 25;
-                    else if (perfMetrics.lcp > 2500) score -= 12;
-                }
+                if (perfMetrics.lcp > 4000) score -= 25;
+                else if (perfMetrics.lcp > 2500) score -= 12;
 
                 // TBT weight: 30%
                 if (perfMetrics.tbt > 600) score -= 30;
@@ -4439,69 +4435,43 @@
                 scoreEl.className = 'perf-value ' + getColorClass(100 - score, 10, 50);
             }
 
-            // Use Performance Observer API for Web Vitals
-            // Observers disconnect after 5s settling period: metrics reflect initial load only
+            // The first paints can occur before this DOMContentLoaded callback.
             if ('PerformanceObserver' in window) {
                 const observers = [];
-                try {
-                    const paintObserver = new PerformanceObserver((list) => {
-                        for (const entry of list.getEntries()) {
-                            if (entry.name === 'first-contentful-paint') {
-                                perfMetrics.fcp = entry.startTime;
-                                updatePerfDisplay();
-                            }
-                        }
-                    });
-                    paintObserver.observe({ entryTypes: ['paint'] });
-                    observers.push(paintObserver);
-
-                    const lcpObserver = new PerformanceObserver((list) => {
-                        const entries = list.getEntries();
-                        const lastEntry = entries[entries.length - 1];
-                        perfMetrics.lcp = lastEntry.renderTime || lastEntry.loadTime;
+                function observeMetric(type, update) {
+                    if (!PerformanceObserver.supportedEntryTypes?.includes(type)) return;
+                    const observer = new PerformanceObserver(list => {
+                        update(list.getEntries());
                         updatePerfDisplay();
                     });
-                    lcpObserver.observe({ entryTypes: ['largest-contentful-paint'] });
-                    observers.push(lcpObserver);
-
-                    let clsValue = 0;
-                    const clsObserver = new PerformanceObserver((list) => {
-                        for (const entry of list.getEntries()) {
-                            if (!entry.hadRecentInput) {
-                                clsValue += entry.value;
-                                perfMetrics.cls = clsValue;
-                                updatePerfDisplay();
-                            }
-                        }
-                    });
-                    clsObserver.observe({ entryTypes: ['layout-shift'] });
-                    observers.push(clsObserver);
-
-                    const longTaskObserver = new PerformanceObserver((list) => {
-                        for (const entry of list.getEntries()) {
-                            const blockingTime = entry.duration - 50;
-                            if (blockingTime > 0) {
-                                perfMetrics.tbt += blockingTime;
-                                updatePerfDisplay();
-                            }
-                        }
-                    });
-                    longTaskObserver.observe({ entryTypes: ['longtask'] });
-                    observers.push(longTaskObserver);
-
-                    // Freeze metrics after 5s: initial load measurement only
-                    setTimeout(() => {
-                        observers.forEach(o => o.disconnect());
-                        updatePerfDisplay();
-                    }, 5000);
-
-                } catch (e) {
-                    console.warn('Some Performance Observer features not supported:', e);
+                    observer.observe({ type, buffered: true });
+                    observers.push(observer);
                 }
+
+                observeMetric('paint', entries => {
+                    const fcp = entries.find(entry => entry.name === 'first-contentful-paint');
+                    if (fcp) perfMetrics.fcp = fcp.startTime;
+                });
+                observeMetric('largest-contentful-paint', entries => {
+                    const latest = entries.at(-1);
+                    if (latest) perfMetrics.lcp = latest.startTime;
+                });
+                observeMetric('layout-shift', entries => {
+                    for (const entry of entries) {
+                        if (!entry.hadRecentInput) perfMetrics.cls += entry.value;
+                    }
+                });
+                observeMetric('longtask', entries => {
+                    for (const entry of entries) {
+                        perfMetrics.tbt += Math.max(0, entry.duration - 50);
+                    }
+                });
+
+                // Freeze the initial-load snapshot after five seconds.
+                setTimeout(() => observers.forEach(observer => observer.disconnect()), 5000);
             }
 
-            // Initial display update
-            setTimeout(updatePerfDisplay, 100);
+            updatePerfDisplay();
         });
 
         // ========================================
