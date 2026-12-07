@@ -17,7 +17,7 @@ Inspired by [htmx](https://htmx.org)'s philosophy that HTML should be powerful e
 <button lx-loading="true">Saving...</button>
 ```
 
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://genx.software/examples/genx-demo.html)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://genx.software/genx-demo.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## Table of Contents
@@ -70,7 +70,7 @@ See [Architecture Documentation](docs/architecture/) for technical specification
 
 ### View the Live Demo
 
-See all modules in action: **[genX Interactive Demo](https://genx.software/examples/genx-demo.html)**
+See all modules in action: **[genX Interactive Demo](https://genx.software/genx-demo.html)**
 
 ### Installation
 
@@ -635,7 +635,7 @@ tableX meets WCAG 2.1 AA standards for:
 ## Documentation
 
 - **[User Guide](docs/user-guide.md)** - Beginner-friendly introduction with practical examples
-- **[Live Demo](https://genx.software/examples/genx-demo.html)** - Interactive examples of all modules
+- **[Live Demo](https://genx.software/genx-demo.html)** - Interactive examples of all modules
 - **[Architecture Specs](docs/architecture/)** - Technical documentation for each module
 - **[Implementation Plans](docs/implementation/)** - Development roadmaps and completion reports
 - **[Testing Guide](docs/testing/getting-started.md)** - BDD/TDD testing framework
@@ -742,7 +742,7 @@ MIT License - See [LICENSE](LICENSE) for details
 
 - **Website:** [https://genx.software](https://genx.software)
 - **Repository:** [https://github.com/adamzwasserman/genX](https://github.com/adamzwasserman/genX)
-- **Live Demo:** [https://genx.software/examples/genx-demo.html](https://genx.software/examples/genx-demo.html)
+- **Live Demo:** [https://genx.software/genx-demo.html](https://genx.software/genx-demo.html)
 - **Issues:** [https://github.com/adamzwasserman/genX/issues](https://github.com/adamzwasserman/genX/issues)
 - **Author:** [Adam Zachary Wasserman](https://adamzacharywasserman.com)
 
