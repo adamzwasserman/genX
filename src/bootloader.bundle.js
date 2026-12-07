@@ -6,5 +6,6 @@
  * promises. The bridge delegates to domx when the page loads it, and otherwise runs a
  * single native MutationObserver. Set genxConfig.observe = false to opt out.
  */
+require('./cloak.js');
 require('./domx-bridge.js');
 module.exports = require('./bootloader.js');

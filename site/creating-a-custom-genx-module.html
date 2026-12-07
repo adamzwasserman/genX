@@ -82,7 +82,7 @@
         <header>
             <h1><span class="wordmark">gen<span class="red-x">X</span></span></h1>
             <div class="kicker">Creating a Custom Module</div>
-            <a class="back" href="/genx-demo.html">← Back to the demo</a>
+            <a class="back" href="./genx-demo.html">← Back to the demo</a>
         </header>
 
         <article>
@@ -217,7 +217,8 @@ window.genx ? window.genx.rescan(container) : window.taXFactory.init({});</code>
 
             <h2>Advanced: opt your module into the cloak</h2>
             <p>genX serves raw values and formats them on the client, so a value can flash in its raw form for a frame or two before your module rewrites it, the same format-on-load flash the built-in <strong>cloak</strong> removes. The cloak is a general primitive: it hides any element carrying a <em>marker</em> attribute until that element gains its <em>done</em> attribute. Out of the box it is wired only to formatting (<code>fx-format</code> → <code>fx-raw</code>), but a project can extend it to a custom module by adding a marker pair.</p>
-            <p>Our <code>timeagoX</code> module already stamps <code>ta-done</code> on each element after it processes it (see <code>enhanceElement</code>). That's the done-marker. Tell the cloak about it:</p>
+            <p>Our <code>timeagoX</code> module already stamps <code>ta-done</code> on each element after it processes it (see <code>enhanceElement</code>). That's the done-marker. Set <code>cloak: true</code> and register the pair. The bootloader includes the cloak runtime. For first-paint protection with a deferred bootloader, install an inline rule and fail-open timer before the body, as in <a href="./genx-demo.html#cloak">the genX demo</a>, and include your custom marker pair in that rule.</p>
+            <p>A separate synchronous cloak script also works with the bundled bootloader:</p>
             <pre><code>&lt;script&gt;
   window.genxConfig = {
     cloak: true,

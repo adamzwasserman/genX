@@ -137,3 +137,55 @@ describe('revealPending — reveal only what is still cloaked', () => {
         expect(plain.hasAttribute('genx-uncloak')).toBe(false);
     });
 });
+
+test('a fault from an unrelated module does not release the formatting cloak', () => {
+    const previous = window.genxConfig;
+    window.genxConfig = { cloak: true };
+    const element = document.createElement('span');
+    element.setAttribute('fx-format', 'currency');
+    document.body.append(element);
+    const instance = cloak.init(window, document);
+
+    try {
+        window.dispatchEvent(new CustomEvent('genx:error', { detail: { module: 'bx' } }));
+        expect(element.hasAttribute('genx-uncloak')).toBe(false);
+        window.dispatchEvent(new CustomEvent('genx:error', { detail: { module: 'fx' } }));
+        expect(element.hasAttribute('genx-uncloak')).toBe(true);
+    } finally {
+        instance.destroy();
+        element.remove();
+        window.genxConfig = previous;
+    }
+});
+
+
+test('initial values retain the inline deadline when ready triggers a rescan', () => {
+    jest.useFakeTimers();
+    const previousConfig = window.genxConfig;
+    const previousGenx = window.genx;
+    window.genxConfig = { cloak: true, cloakTimeoutMs: 1500 };
+    window.genx = { rescan: jest.fn(() => Promise.resolve()) };
+    const release = jest.fn();
+    window.genxPrepaintCloak = { deadline: window.performance.now() + 200, release };
+    const element = document.createElement('span');
+    element.setAttribute('fx-format', 'currency');
+    document.body.append(element);
+    const instance = cloak.init(window, document);
+
+    try {
+        expect(release).toHaveBeenCalledTimes(1);
+        window.dispatchEvent(new Event('genx:ready'));
+        expect(window.genx.rescan).toHaveBeenCalledWith([element]);
+        jest.advanceTimersByTime(199);
+        expect(element.hasAttribute('genx-uncloak')).toBe(false);
+        jest.advanceTimersByTime(1);
+        expect(element.hasAttribute('genx-uncloak')).toBe(true);
+    } finally {
+        instance.destroy();
+        element.remove();
+        delete window.genxPrepaintCloak;
+        window.genxConfig = previousConfig;
+        window.genx = previousGenx;
+        jest.useRealTimers();
+    }
+});

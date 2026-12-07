@@ -12,9 +12,9 @@
  * each element the instant its module stamps its done-marker. Shipped wired to
  * fx-format -> fx-raw; other modules plug in by declaring their own {mark, done} pair.
  *
- * Fail-open is the whole point: this file loads SYNCHRONOUSLY, before the deferred
- * bootloader, and its watchdog survives the bootloader never running. If genX does not
- * finish, elements reveal their (correct) raw value rather than staying blank.
+ * A page can install an inline pre-paint rule and watchdog before the deferred
+ * bootloader. The runtime takes over without restarting the initial deadline.
+ * A synchronously loaded standalone cloak also works without that handoff.
  *
  * genx:ready does not reveal blindly. Content can arrive between the bootloader's scan
  * and genx:ready (an HTMX swap replayed after a reload, for example), so at ready the
@@ -119,7 +119,7 @@
      *   win.MutationObserver, win.addEventListener (passed in so tests can inject them).
      * @param {Document} doc - document to cloak: the <style> is injected into its <head> and
      *   its documentElement is observed for genX markers appearing (initial parse and swaps).
-     * @returns {?{reveal: function, selector: string, observer: MutationObserver}} null when
+     * @returns {?{reveal: function, selector: string, observer: MutationObserver, destroy: function}} null when
      *   disabled; otherwise a handle: reveal() one-shot force-lifts the whole cloak, selector
      *   is the still-cloaked predicate, observer is the live fail-open watchdog.
      *
@@ -132,7 +132,19 @@
         if (!cfg.enabled) return null;
 
         const selector = cloakSelector(cfg.markers);
-        installCloakStyle(doc, buildCloakCss(cfg.markers));
+        const prepaint = win.genxPrepaintCloak;
+        const remaining = prepaint ? Math.max(0, prepaint.deadline - win.performance.now()) : cfg.timeoutMs;
+        if (remaining === 0) revealAll(doc, selector);
+        const style = installCloakStyle(doc, buildCloakCss(cfg.markers));
+        const timers = new Set();
+        const schedule = (callback, delay = cfg.timeoutMs) => {
+            const timer = win.setTimeout(() => {
+                timers.delete(timer);
+                callback();
+            }, delay);
+            timers.add(timer);
+        };
+        let active = true;
 
         // One-shot global reveal: lifts the cloak from everything currently hidden.
         let revealed = false;
@@ -147,9 +159,9 @@
         // within timeoutMs if genX never stamps them. This is the half CSS cannot do.
         // Re-check the selector at fire time so an element genX has since finished (it
         // now carries its done-marker) is NOT stamped with a redundant failsafe escape.
-        const armReveal = (elements) => {
+        const armReveal = (elements, delay = cfg.timeoutMs) => {
             if (elements.length === 0) return;
-            win.setTimeout(() => revealPending(elements, selector), cfg.timeoutMs);
+            schedule(() => revealPending(elements, selector), delay);
         };
 
         // genX is ready: format what is still cloaked before revealing it. An element can
@@ -174,7 +186,9 @@
             } catch (err) {
                 run = Promise.reject(err);
             }
-            run.catch(() => revealPending(pending, selector));
+            run.catch(() => {
+                if (active) revealPending(pending, selector);
+            });
         };
 
         // The watchdog: the one signal that survives a dead bootloader. It watches for
@@ -190,13 +204,33 @@
 
         // Absolute ceiling for elements already present at install time: if genX never
         // runs at all, the whole cloak lifts by timeoutMs regardless of the observer.
-        win.setTimeout(revealEverything, cfg.timeoutMs);
+        schedule(revealEverything, remaining);
+        if (prepaint) {
+            // Ready can schedule a rescan, but the initial elements keep their original deadline.
+            armReveal(Array.from(doc.querySelectorAll(selector)), remaining);
+            prepaint.release();
+        }
 
         // Fast paths, sooner than the ceiling: ready formats then reveals; error reveals.
         win.addEventListener('genx:ready', formatThenReveal, { once: true });
-        win.addEventListener('genx:error', revealEverything, { once: true });
+        const onModuleError = event => {
+            const module = event.detail?.module;
+            if (module && !cfg.markers.some(marker => marker.mark.startsWith(`${module}-`))) return;
+            win.removeEventListener('genx:error', onModuleError);
+            revealEverything();
+        };
+        win.addEventListener('genx:error', onModuleError);
 
-        return { reveal: revealEverything, selector, observer };
+        const destroy = () => {
+            active = false;
+            observer.disconnect();
+            for (const timer of timers) win.clearTimeout(timer);
+            timers.clear();
+            win.removeEventListener('genx:ready', formatThenReveal);
+            win.removeEventListener('genx:error', onModuleError);
+            style.remove();
+        };
+        return { reveal: revealEverything, selector, observer, destroy };
     };
 
     // --- Exports ---
@@ -207,7 +241,7 @@
         installCloakStyle, revealElement, revealAll, revealPending, init
     };
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !window.genxCloak) {
         window.genxCloak = api;
         // Run synchronously on load. When cloak is off (the default), init is a no-op.
         if (window.document) init(window, window.document);

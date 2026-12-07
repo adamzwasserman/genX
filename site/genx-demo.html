@@ -30,25 +30,50 @@
         const localBase = location.origin;
         window.genxConfig = {
             cdn: isLocal ? '/dist/modules' : 'https://cdn.genx.software/v1',
-            // Use default unhashed paths - CDN doesn't have hashed files deployed yet
-            modulePaths: isLocal ? {} : {},
+            // The release build fills CDN overrides with content-hashed paths.
+            modulePaths: isLocal ? {} : {
+                "fx": "/fmtx.f56b8d20.min.js",
+                "ax": "/accx.7818abf9.min.js",
+                "bx": "/bindx.9efb7bbf.min.js",
+                "dx": "/dragx.ccbd9d06.min.js",
+                "lx": "/loadx.dc063493.min.js",
+                "nx": "/navx.9641b881.min.js",
+                "tx": "/tablex.a534b960.min.js",
+                "sx": "/smartx.0c0755cd.min.js",
+                "ux": "/uix.6c63e0e2.min.js"
+            },
             parserPaths: isLocal ? {
                 verbose: localBase + '/src/parsers/genx-parser-verbose.js',
                 colon: localBase + '/src/parsers/genx-parser-colon.js',
                 json: localBase + '/src/parsers/genx-parser-json.js',
                 class: localBase + '/src/parsers/genx-parser-class.js'
-            } : {},
+            } : {
+                "verbose": "/parsers/genx-parser-verbose.2b52e6b3.js",
+                "colon": "/parsers/genx-parser-colon.9b4ddadb.js",
+                "json": "/parsers/genx-parser-json.625df3e0.js",
+                "class": "/parsers/genx-parser-class.9c1e09c4.js"
+            },
             // Opt-in FOUC cloak: hide raw values until genX formats them, fail open on timeout.
             cloak: true,
             cloakTimeoutMs: 1500
         };
-        // Load the cloak SYNCHRONOUSLY (no defer), before the deferred bootloader, so it
-        // installs before first paint and its fail-open watchdog survives a dead bootloader.
-        const cloakSrc = isLocal ? '/src/cloak.js' : 'https://cdn.genx.software/v1/cloak.00520d51.min.js';
-        document.write('<script src="' + cloakSrc + '"><\/script>');
-        // Dynamically load bootloader from local (source) or CDN (minified)
-        const bootloaderSrc = isLocal ? '/src/bootloader.js' : 'https://cdn.genx.software/v1/bootloader.bcc3121d.min.js';
-        document.write('<script src="' + bootloaderSrc + '" defer><\/script>');
+        if (window.genxConfig.cloak) {
+            const style = document.createElement('style');
+            style.textContent = '[fx-format]:not([fx-raw]):not([genx-uncloak]){visibility:hidden}';
+            document.head.appendChild(style);
+            const deadline = performance.now() + window.genxConfig.cloakTimeoutMs;
+            const timer = setTimeout(() => style.remove(), window.genxConfig.cloakTimeoutMs);
+            window.genxPrepaintCloak = {
+                deadline,
+                release() {
+                    clearTimeout(timer);
+                    style.remove();
+                    delete window.genxPrepaintCloak;
+                }
+            };
+        }
+        const bootloaderSrc = isLocal ? '/dist/bootloader.min.js' : 'https://cdn.genx.software/v1/bootloader.2f24e753.min.js';
+        document.write('<script id="genx-demo-bootloader" src="' + bootloaderSrc + '" defer><\/script>');
     </script>
     <style>
         /* loadx.css (inlined to prevent CLS) */
@@ -573,12 +598,20 @@
             color: var(--text-primary);
         }
 
+        #uix-demo-modal:not([ux-enhanced]) {
+            display: none;
+        }
+        /* Make the dialog focusable as soon as uiX opens it. */
+        #uix-demo-modal.is-open {
+            transition-property: opacity;
+        }
+
         /* Dark mode toggle button */
         #darkModeToggle {
             position: fixed;
             top: 20px;
             right: 20px;
-            z-index: 1000;
+            z-index: 1020;
             padding: 10px 16px;
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
@@ -883,7 +916,7 @@
 
     <div class="container">
         <header>
-            <p><a href="/">&larr; genX home</a></p>
+            <p><a href="./">&larr; genX home</a></p>
             <h1><span class="wordmark">gen<span class="red-x">X</span></span><span class="tagline">: front-end changes for humans</span></h1>
             <div style="max-width: 900px; margin: 20px auto 0; text-align: left;">
                 <p style="margin-bottom: 15px; font-size: 1.05rem; line-height: 1.7;">
@@ -913,11 +946,11 @@
                 <li><a href="#tablex">tableX</a></li>
                 <li><a href="#uix">uiX</a></li>
                 <li><a href="#cloak">cloak</a></li>
-                <li><a href="/creating-a-custom-genx-module.html">Build a Module ↗</a></li>
+                <li><a href="./creating-a-custom-genx-module.html">Build a Module ↗</a></li>
             </ul>
         </nav>
 
-        <!-- Polymorphic Notation -->
+        <main id="main-content" tabindex="-1">
         <!-- Performance Monitoring -->
         <section id="performance" class="module-section">
             <h2>⚡ Live Performance Metrics</h2>
@@ -935,14 +968,14 @@
                 <div class="perf-card">
                     <div class="perf-label">FCP</div>
                     <div class="perf-value" id="perf-fcp">-</div>
-                    <div class="perf-target">Target: &lt;1.8s</div>
+                    <div class="perf-target">Target: &lt;1s</div>
                 </div>
 
                 <!-- Largest Contentful Paint -->
                 <div class="perf-card">
                     <div class="perf-label">LCP</div>
                     <div class="perf-value" id="perf-lcp">-</div>
-                    <div class="perf-target">Target: &lt;2.5s</div>
+                    <div class="perf-target">Target: &lt;1s</div>
                 </div>
 
                 <!-- Total Blocking Time -->
@@ -968,93 +1001,64 @@
 
         <!-- Cloak (FOUC remover) -->
         <style>
-            #cloak-stage .metric-card { background:#fafafa;border:1px solid #e8e8e8;border-radius:8px;padding:14px 16px; }
-            #cloak-stage .metric-label { font-size:0.72rem;text-transform:uppercase;letter-spacing:.04em;color:#888;margin-bottom:6px; }
-            #cloak-stage .metric-value { font-size:1.35rem;font-weight:700;color:#1a1a1a;transition:color .1s; }
-            /* The cloak mechanism, mirrored: hide values genX has not formatted yet.
-               Real rule on this page is [fx-format]:not([fx-raw]){visibility:hidden}. */
-            #cloak-stage.cloaking .metric-value:not([data-shown]) { visibility:hidden; }
-            /* With the cloak OFF, an unformatted value is on screen; flag the FOUC in red. */
-            #cloak-stage:not(.cloaking) .metric-value:not([data-shown]) { color:#c0392b; }
+            #cloak-load-results {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+                gap: 16px;
+                margin-top: 16px;
+            }
+            #cloak-load-results iframe {
+                width: 100%;
+                height: 320px;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+            }
         </style>
         <section id="cloak" class="module-section">
-            <h2>🎭 cloak - No Format-on-Load Flash</h2>
-            <p class="description">genX serves raw values and formats them on the client, so for a frame or two the raw value can flash before it is rewritten (<code>871580000000</code> &rarr; <code>$871.58B</code>). The opt-in cloak hides <code>fx-format</code> elements until genX formats them, and <strong>fails open</strong>: if genX never finishes, elements reveal their raw value rather than staying blank.</p>
+            <h2>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -0.1em">
+                    <rect x="7" y="7" width="10" height="14" rx="5"/>
+                    <path d="M12 12v9M8 3l2 4m6-4-2 4M3 10h4m10 0h4M3 15h4m10 0h4M4 21l4-3m12 3-4-3"/>
+                </svg>
+                cloak - No Format-on-Load Flash
+            </h2>
+            <p class="description">Turn on cloaking if users can see raw values change as a page loads. A market cap that flashes <code>871580000000</code> before becoming <code>$871.58B</code> can look like the data just changed. This can happen when the browser paints a table or dashboard before FormatX runs.</p>
+
+            <p><strong>How to prevent the flash.</strong> Include the genX bootloader in the initial HTML so the browser can download it early. Keep parser-blocking scripts out of the loading path, and start nonessential work like chart rendering after the initial values are formatted. If users still see raw values, enable the cloak and install its inline rule before the first paint.</p>
 
             <div style="margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 6px; font-size: 0.9rem; border-left: 4px solid #4CAF50;">
-                <strong>Opt-in, one line of config, and this whole page uses it:</strong>
+                <strong>With the cloak on, the first value users see is the formatted one.</strong>
+                <p>The cloak reserves each value’s space while FormatX runs. If formatting fails or takes too long, the raw value appears so the page stays usable. Leave cloaking off if your page already formats its values before users see them.</p>
                 <pre style="background:#2d2d2d;color:#f8f8f2;padding:12px;border-radius:4px;margin-top:8px;overflow-x:auto;font-family:'Inconsolata','Monaco','Courier New',monospace;">window.genxConfig = {
   cloak: true,          // default false
   cloakTimeoutMs: 1500  // fail-open reveal if genX never finishes
 };</pre>
-                Every formatted value above appeared already styled instead of flashing raw; that is the cloak at work.
+                The inline rule protects the first paint. The bootloader takes over for content inserted later.
             </div>
 
             <div class="example">
-                <h4>Watch the difference</h4>
-                <p>Replay a page load with the cloak on or off. With it <strong>off</strong>, the raw values flash <span style="color:#c0392b;font-weight:600;">red</span> before formatting (FOUC). With it <strong>on</strong>, the space is reserved and only the finished value ever appears.</p>
+                <h4>When a chart runs before formatting</h4>
+                <p>Both examples download genX early and draw the same Canvas chart before the bootloader runs. With the cloak off, the raw numbers can appear while the chart starts up. With it on, their spaces stay blank until the formatted numbers are ready. On a fast device, the flash may be too brief to see. The results show which numbers were visible before the chart ran.</p>
                 <div class="example-demo">
-                    <label style="user-select:none;"><input type="checkbox" id="cloak-toggle" checked> Enable cloak</label>
-                    <button id="cloak-replay" style="margin-left:16px;padding:8px 16px;border:0;border-radius:6px;background:#4CAF50;color:#fff;font-weight:600;cursor:pointer;">&#9654; Replay page load</button>
-                    <span id="cloak-status" style="margin-left:14px;font-size:0.85rem;color:#666;"></span>
-                    <div id="cloak-stage" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:18px;"></div>
+                    <button type="button" id="cloak-load-example">Load both examples</button>
+                    <div id="cloak-load-results"></div>
                 </div>
             </div>
         </section>
         <script>
-        (function () {
-            // Illustrative dashboard mirroring the reported IDD case (market cap, peer %).
-            var METRICS = [
-                { label: 'Market Cap',    raw: '871580000000', fmt: '$871.58B' },
-                { label: 'Revenue (TTM)', raw: '48435000000',  fmt: '$48.44B' },
-                { label: 'YoY Growth',    raw: '14.3',         fmt: '+14.3%' },
-                { label: 'P/E Ratio',     raw: '28.6',         fmt: '28.6×' },
-                { label: 'Employees',     raw: '164000',       fmt: '164,000' },
-                { label: 'Updated',       raw: '2024-03-15',   fmt: 'Mar 15, 2024' }
-            ];
-            function init() {
-                var stage = document.getElementById('cloak-stage');
-                var toggle = document.getElementById('cloak-toggle');
-                var replay = document.getElementById('cloak-replay');
-                var status = document.getElementById('cloak-status');
-                if (!stage || !toggle || !replay) return;
-
-                stage.innerHTML = METRICS.map(function (m, i) {
-                    return '<div class="metric-card"><div class="metric-label">' + m.label +
-                        '</div><div class="metric-value" id="cv-' + i + '" data-shown>' + m.fmt + '</div></div>';
-                }).join('');
-
-                var timer = null;
-                function run() {
-                    if (timer) { clearTimeout(timer); timer = null; }
-                    var cloaked = toggle.checked;
-                    stage.classList.toggle('cloaking', cloaked);
-                    METRICS.forEach(function (m, i) {
-                        var el = document.getElementById('cv-' + i);
-                        el.removeAttribute('data-shown');   // back to "not yet formatted"
-                        el.textContent = m.raw;             // raw value present in the DOM
-                    });
-                    status.textContent = cloaked
-                        ? 'loading… raw values hidden, layout reserved'
-                        : 'loading… raw values visible (FOUC!)';
-                    // genX formats after first paint; delay so the window is visible to the eye.
-                    timer = setTimeout(function () {
-                        METRICS.forEach(function (m, i) {
-                            var el = document.getElementById('cv-' + i);
-                            el.textContent = m.fmt;          // genX rewrites to formatted
-                            el.setAttribute('data-shown', ''); // stamped -> cloak reveals it
-                        });
-                        stage.classList.remove('cloaking');
-                        status.textContent = cloaked
-                            ? '✓ formatted, no raw value was ever visible'
-                            : '✓ formatted, but the raw values flashed first';
-                    }, 1100);
-                }
-                replay.addEventListener('click', run);
-            }
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-            else init();
-        })();
+        document.addEventListener('DOMContentLoaded', () => {
+            const examples = document.getElementById('cloak-load-results');
+            document.getElementById('cloak-load-example').addEventListener('click', () => {
+                const frames = ['off', 'on'].map(mode => {
+                    const frame = document.createElement('iframe');
+                    frame.title = `Chart-first page load, cloak ${mode}`;
+                    frame.src = `./cloak-load-example.html?cloak=${mode}`;
+                    return frame;
+                });
+                examples.replaceChildren(...frames);
+            });
+        });
         </script>
 
         <section id="polymorphic-notation" class="module-section">
@@ -2847,7 +2851,7 @@
                 .nx-tabs-demo [role="tabpanel"] { padding: 16px; border: 1px solid #e0e0e0; border-top: none; min-height: 60px; }
                 .nx-tabs-demo [role="tabpanel"][hidden] { display: none; }
                 /* Dropdown styles */
-                .nx-dropdown-demo ul { position: absolute; list-style: none; margin: 0; padding: 4px 0; background: white; border: 1px solid #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.15); min-width: 120px; }
+                .nx-dropdown-demo ul { position: absolute; z-index: 20; list-style: none; margin: 0; padding: 4px 0; background: white; border: 1px solid #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.15); min-width: 120px; }
                 .nx-dropdown-demo ul[hidden] { display: none; }
                 .nx-dropdown-demo li a { display: block; padding: 8px 16px; text-decoration: none; color: #333; }
                 .nx-dropdown-demo li a:hover, .nx-dropdown-demo li a:focus { background: #f0f0f0; }
@@ -3399,7 +3403,7 @@
                 <div class="example-demo">
                     <button ux-enhance="button" ux-variant="primary" ux-opens="#uix-demo-modal">Open Modal</button>
                 </div>
-                <div ux-enhance="modal" id="uix-demo-modal" ux-label="Demo Modal" style="display:none">
+                <div ux-enhance="modal" id="uix-demo-modal" ux-label="Demo Modal">
                     <div class="ux-modal__content">
                         <div class="ux-modal__header">
                             <h3>Modal Title</h3>
@@ -3508,6 +3512,8 @@
             </div>
 
         </section>
+
+        </main>
 
         <!-- Footer -->
         <footer id="footer" style="margin-top:60px;padding:40px;background:white;text-align:center;border-radius:8px;border:1px solid #e8e8e8;">
@@ -4042,8 +4048,7 @@
             const codeBlocks = document.querySelectorAll('pre:not([data-no-copy])');
 
             codeBlocks.forEach(pre => {
-                // Skip if already has a copy button
-                if (pre.querySelector('.code-copy-btn')) return;
+                if (pre.parentElement.querySelector(':scope > .code-copy-btn, :scope > .copy-button')) return;
 
                 // Wrap pre in container if not already wrapped
                 if (!pre.parentElement.classList.contains('code-block-container')) {
@@ -4191,7 +4196,7 @@
 
             const modal = document.getElementById('shortcutModal');
             const overlay = document.getElementById('shortcutOverlay');
-            const navLinks = Array.from(document.querySelectorAll('nav a'));
+            const navLinks = document.querySelectorAll('nav[nx-nav="main"] a[href^="#"]');
 
             // Quick navigation modal
             let quickNavIndex = 0;
@@ -4316,11 +4321,11 @@
 
             navLinks.forEach(link => {
                 link.addEventListener('click', function(e) {
-                    e.preventDefault();
                     const targetId = this.getAttribute('href').substring(1);
                     const targetSection = document.getElementById(targetId);
 
                     if (targetSection) {
+                        e.preventDefault();
                         // Expand section if collapsed
                         targetSection.classList.remove('collapsed');
                         sessionStorage.removeItem(`collapsed-${targetId}`);
@@ -4370,7 +4375,7 @@
                     const fcpEl = document.getElementById('perf-fcp');
                     const fcpValue = (perfMetrics.fcp / 1000).toFixed(2);
                     fcpEl.textContent = fcpValue + 's';
-                    fcpEl.className = 'perf-value ' + getColorClass(perfMetrics.fcp, 1800, 3000);
+                    fcpEl.className = 'perf-value ' + getColorClass(perfMetrics.fcp, 1000, 3000);
                 }
 
                 // LCP (Largest Contentful Paint)
@@ -4378,7 +4383,7 @@
                     const lcpEl = document.getElementById('perf-lcp');
                     const lcpValue = (perfMetrics.lcp / 1000).toFixed(2);
                     lcpEl.textContent = lcpValue + 's';
-                    lcpEl.className = 'perf-value ' + getColorClass(perfMetrics.lcp, 2500, 4000);
+                    lcpEl.className = 'perf-value ' + getColorClass(perfMetrics.lcp, 1000, 4000);
                 }
 
                 // TBT (Total Blocking Time)
@@ -4397,7 +4402,7 @@
 
             // Get color class based on thresholds (good/moderate/poor)
             function getColorClass(value, goodThreshold, poorThreshold) {
-                if (value <= goodThreshold) return 'good';
+                if (value < goodThreshold) return 'good';
                 if (value <= poorThreshold) return 'moderate';
                 return 'poor';
             }

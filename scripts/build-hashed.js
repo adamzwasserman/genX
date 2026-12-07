@@ -61,23 +61,6 @@ function addHashToFilename(filename, hash) {
 }
 
 /**
- * Remove old hashed files matching pattern
- */
-function cleanOldHashedFiles(dir, basePattern) {
-    if (!fs.existsSync(dir)) return;
-
-    const files = fs.readdirSync(dir);
-    const pattern = new RegExp(`^${basePattern.replace('.', '\\.')}\\.[a-f0-9]{8}\\.`);
-
-    for (const file of files) {
-        if (pattern.test(file)) {
-            fs.unlinkSync(path.join(dir, file));
-            console.log(`  Removed old: ${file}`);
-        }
-    }
-}
-
-/**
  * Process a single file: hash, copy, return mapping
  */
 function processFile(srcPath, destDir, filename) {
@@ -85,11 +68,7 @@ function processFile(srcPath, destDir, filename) {
     const hash = computeHash(content);
     const hashedFilename = addHashToFilename(filename, hash);
 
-    // Clean old versions
-    const baseName = filename.replace('.min.js', '').replace('.js', '');
-    cleanOldHashedFiles(destDir, baseName);
-
-    // Copy with hashed name
+    // Keep content-hashed URLs available to pages built against earlier manifests.
     const destPath = path.join(destDir, hashedFilename);
     fs.writeFileSync(destPath, content);
 
@@ -256,12 +235,6 @@ function updateDemoHtml(manifest) {
     // Update bootloader URL
     const bootloaderPattern = /(const bootloaderSrc = isLocal \? '[^']+' : 'https:\/\/cdn\.genx\.software\/v1\/)[^']+(')/;
     html = html.replace(bootloaderPattern, `$1${manifest.bootloader}$2`);
-
-    // Update cloak URL
-    if (manifest.cloak) {
-        const cloakPattern = /(const cloakSrc = isLocal \? '[^']+' : 'https:\/\/cdn\.genx\.software\/v1\/)[^']+(')/;
-        html = html.replace(cloakPattern, `$1${manifest.cloak}$2`);
-    }
 
     fs.writeFileSync(demoPath, html);
     console.log('  Updated genxConfig with hashed paths');

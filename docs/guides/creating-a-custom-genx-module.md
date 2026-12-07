@@ -158,7 +158,9 @@ window.genx ? window.genx.rescan(container) : window.taXFactory.init({});
 
 genX serves raw values and formats them on the client, so a value can flash in its raw form for a frame or two before your module rewrites it, the same format-on-load flash the built-in **cloak** removes. The cloak is a general primitive: it hides any element carrying a *marker* attribute until that element gains its *done* attribute. Out of the box it is wired only to formatting (`fx-format` → `fx-raw`), but a project can extend it to a custom module by adding a marker pair.
 
-Our `timeagoX` module already stamps `ta-done` on each element after it processes it (see `enhanceElement`). That's the done-marker. Tell the cloak about it:
+Our `timeagoX` module already stamps `ta-done` on each element after it processes it (see `enhanceElement`). That's the done-marker. Set `cloak: true` and register the pair. The bootloader includes the cloak runtime. For first-paint protection with a deferred bootloader, install an inline rule and its independent fail-open timer before the body, as shown in [the genX demo](../../site/genx-demo.html). Include your custom marker pair in the inline rule too.
+
+If you prefer a separate synchronous cloak script, it also works with the bundled bootloader:
 
 ```html
 <script>

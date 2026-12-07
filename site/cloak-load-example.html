@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chart-first genX load example</title>
+    <style>
+        body { margin: 0; padding: 16px; font: 15px/1.4 system-ui, sans-serif; color: #1c2933; background: #fff; }
+        h1 { margin: 0 0 12px; font-size: 1.15rem; }
+        dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+        dt { color: #455564; font-size: 0.85rem; }
+        dd { margin: 0; min-height: 1.4em; font-weight: 650; }
+        canvas { display: block; width: 100%; height: 100px; background: #f2f6f8; border-radius: 5px; }
+        output { display: block; margin-top: 8px; }
+    </style>
+    <script>
+        const embeddingBootloader = window.parent.document.getElementById('genx-demo-bootloader');
+        const cloakEnabled = new URLSearchParams(location.search).get('cloak') === 'on';
+        if (embeddingBootloader) {
+            window.genxConfig = { ...window.parent.genxConfig, cloak: cloakEnabled };
+            const preload = document.createElement('link');
+            preload.rel = 'preload';
+            preload.as = 'script';
+            preload.href = embeddingBootloader.src;
+            document.head.append(preload);
+
+            if (cloakEnabled) {
+                const style = document.createElement('style');
+                style.textContent = '[fx-format]:not([fx-raw]):not([genx-uncloak]){visibility:hidden}';
+                document.head.append(style);
+                const timeout = window.genxConfig.cloakTimeoutMs;
+                const deadline = performance.now() + timeout;
+                const timer = setTimeout(() => style.remove(), timeout);
+                window.genxPrepaintCloak = {
+                    deadline,
+                    release() {
+                        clearTimeout(timer);
+                        style.remove();
+                        delete window.genxPrepaintCloak;
+                    }
+                };
+            }
+        }
+    </script>
+</head>
+<body>
+    <h1 id="example-title">Chart-first page load</h1>
+    <dl>
+        <div><dt>Market cap</dt><dd fx-format="compact">32183539712</dd></div>
+        <div><dt>One-year return</dt><dd fx-format="percent" fx-decimals="1">-0.0133</dd></div>
+    </dl>
+    <canvas width="640" height="150" role="img" aria-label="Three sample price series"></canvas>
+    <output id="before-format"></output>
+    <output id="chart-time"></output>
+    <output id="format-time"></output>
+
+    <script>
+        if (embeddingBootloader) {
+            document.getElementById('example-title').textContent = cloakEnabled ? 'Cloak on' : 'Cloak off';
+            const values = [...document.querySelectorAll('[fx-format]')];
+            const formatTime = document.getElementById('format-time');
+            const formatted = new MutationObserver(() => {
+                if (!values.every(value => value.hasAttribute('fx-raw'))) return;
+                formatted.disconnect();
+                formatTime.textContent = `FormatX finished ${Math.round(performance.now() - chartStarted)} ms after chart startup.`;
+            });
+            values.forEach(value => formatted.observe(value, { attributes: true, attributeFilter: ['fx-raw'] }));
+
+            let chartStarted;
+            // Let the raw document reach a rendering opportunity before the chart takes the main thread.
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                const visibleCount = values.filter(value => getComputedStyle(value).visibility === 'visible').length;
+                document.getElementById('before-format').textContent =
+                    `Raw values visible before the chart: ${visibleCount} of ${values.length}.`;
+
+                const canvas = document.querySelector('canvas');
+                chartStarted = performance.now();
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                    const samples = 2048;
+                    ['#15716c', '#345ab0', '#aa5434'].forEach((color, series) => {
+                        ctx.beginPath();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 2;
+                        for (let i = 0; i < samples; i++) {
+                            const x = i * canvas.width / (samples - 1);
+                            const y = 95 - x / 10 + series * 15
+                                + 10 * Math.sin(i / (56 - series * 8))
+                                + 3 * Math.sin(i / 13 + series);
+                            if (i === 0) ctx.moveTo(x, y);
+                            else ctx.lineTo(x, y);
+                        }
+                        ctx.stroke();
+                    });
+                    document.getElementById('chart-time').textContent =
+                        `Canvas drawing calls took ${(performance.now() - chartStarted).toFixed(1)} ms.`;
+                } else {
+                    document.getElementById('chart-time').textContent = 'Canvas is unavailable.';
+                }
+
+                const bootloader = document.createElement('script');
+                bootloader.src = embeddingBootloader.src;
+                bootloader.addEventListener('error', () => {
+                    formatted.disconnect();
+                    formatTime.textContent = 'The bootloader could not load.';
+                }, { once: true });
+                document.head.append(bootloader);
+            }));
+        } else {
+            document.getElementById('format-time').textContent = 'Open this example from the genX demo to run it.';
+        }
+    </script>
+</body>
+</html>
