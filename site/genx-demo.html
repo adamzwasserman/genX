@@ -1023,7 +1023,7 @@
                 </svg>
                 cloak - No Format-on-Load Flash
             </h2>
-            <p class="description">Turn on cloaking if users can see raw values change as a page loads. A market cap that flashes <code>871580000000</code> before becoming <code>$871.58B</code> can look like the data just changed. This can happen when the browser paints a table or dashboard before FormatX runs.</p>
+            <p class="description">Most pages format their values before users see them, so cloaking is usually unnecessary. Occasionally, the browser paints a table or dashboard before FormatX runs. If total sales flashes <code>1234.56</code> before becoming <code>$1,234.56</code>, it can look like the data changed. Cloaking is an opt-in workaround for that visible flash.</p>
 
             <p><strong>How to prevent the flash.</strong> Include the genX bootloader in the initial HTML so the browser can download it early. Keep parser-blocking scripts out of the loading path, and start nonessential work like chart rendering after the initial values are formatted. If users still see raw values, enable the cloak and install its inline rule before the first paint.</p>
 
