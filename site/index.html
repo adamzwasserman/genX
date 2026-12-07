@@ -75,8 +75,15 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "genX",
-    "description": "The Tailwind of Frontend Behavior - Declarative JavaScript library for formatting, accessibility, data binding, and more via HTML attributes",
+    "description": "The Tailwind of Frontend Behavior - Declarative JavaScript library for formatting, accessibility, data binding, and more via HTML attributes, built on DATAOS (DOM As The Authority On State)",
     "url": "https://genx.software",
+    "about": {
+      "@type": "DefinedTerm",
+      "@id": "https://dataos.software/#term",
+      "name": "DATAOS",
+      "alternateName": "DOM As The Authority On State",
+      "url": "https://dataos.software/"
+    },
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Any",
     "offers": {
@@ -92,7 +99,8 @@
       "sameAs": [
         "https://adamzacharywasserman.com",
         "https://orcid.org/0009-0002-8865-6583",
-        "https://github.com/adamzwasserman"
+        "https://github.com/adamzwasserman",
+        "https://www.wikidata.org/wiki/Q140256458"
       ]
     },
     "license": "https://opensource.org/licenses/MIT",
@@ -346,7 +354,7 @@ document.querySelectorAll('.price').forEach(el => {
     <div class="container">
       <p class="footer__text" style="margin-bottom: 0.5rem;"><strong>Contributors:</strong> <a href="https://github.com/ShawnaRStaff" target="_blank" rel="noopener">Shawna Staff</a> — uiX component library &amp; interactive playground</p>
       <p class="footer__text">genX is open source. MIT License.</p>
-      <p class="footer__text" style="margin-top: 0.5rem;">Inspired by <a href="https://htmx.org" target="_blank" rel="noopener">HTMX</a> / Powered by <a href="https://github.com/adamzwasserman/domx" target="_blank" rel="noopener">domx</a> &amp; <a href="https://dataos.software" target="_blank" rel="noopener">DATAOS</a></p>
+      <p class="footer__text" style="margin-top: 0.5rem;">Inspired by <a href="https://htmx.org" target="_blank" rel="noopener">HTMX</a> / Powered by <a href="https://domx.software" target="_blank" rel="noopener">domx</a> &amp; <a href="https://dataos.software" target="_blank" rel="noopener">DATAOS (DOM As The Authority On State)</a></p>
     </div>
   </footer>
 
