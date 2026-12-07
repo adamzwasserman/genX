@@ -968,14 +968,14 @@
                 <div class="perf-card">
                     <div class="perf-label">FCP</div>
                     <div class="perf-value" id="perf-fcp">-</div>
-                    <div class="perf-target">Target: &lt;1s</div>
+                    <div class="perf-target">Target: &lt;500ms</div>
                 </div>
 
                 <!-- Largest Contentful Paint -->
                 <div class="perf-card">
                     <div class="perf-label">LCP</div>
                     <div class="perf-value" id="perf-lcp">-</div>
-                    <div class="perf-target">Target: &lt;1s</div>
+                    <div class="perf-target">Target: &lt;500ms</div>
                 </div>
 
                 <!-- Total Blocking Time -->
@@ -4374,7 +4374,7 @@
                     const fcpEl = document.getElementById('perf-fcp');
                     const fcpValue = (perfMetrics.fcp / 1000).toFixed(2);
                     fcpEl.textContent = fcpValue + 's';
-                    fcpEl.className = 'perf-value ' + getColorClass(perfMetrics.fcp, 1000, 3000);
+                    fcpEl.className = 'perf-value ' + getColorClass(perfMetrics.fcp, 500, 3000);
                 }
 
                 // LCP (Largest Contentful Paint)
@@ -4382,7 +4382,7 @@
                     const lcpEl = document.getElementById('perf-lcp');
                     const lcpValue = (perfMetrics.lcp / 1000).toFixed(2);
                     lcpEl.textContent = lcpValue + 's';
-                    lcpEl.className = 'perf-value ' + getColorClass(perfMetrics.lcp, 1000, 4000);
+                    lcpEl.className = 'perf-value ' + getColorClass(perfMetrics.lcp, 500, 4000);
                 }
 
                 // TBT (Total Blocking Time)
