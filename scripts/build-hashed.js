@@ -150,10 +150,6 @@ function build() {
             const hash = computeHash(content);
             const hashedFilename = addHashToFilename(filename, hash);
 
-            // Clean old versions
-            const baseName = filename.replace('.js', '');
-            cleanOldHashedFiles(parsersDestDir, baseName);
-
             // Copy with hashed name
             fs.writeFileSync(path.join(parsersDestDir, hashedFilename), content);
             console.log(`  ${filename} -> ${hashedFilename}`);
@@ -202,7 +198,8 @@ function updateDemoHtml(manifest) {
             'loadx': 'lx',
             'navx': 'nx',
             'tablex': 'tx',
-            'smartx': 'sx'
+            'smartx': 'sx',
+            'uix': 'ux'
         };
         const modulePrefix = prefixMap[name] || name;
         modulePaths[modulePrefix] = `/${hashedFile}`;
