@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>genX - The Tailwind of Frontend Behavior | Declarative JavaScript Library</title>
-  <meta name="description" content="genX is a ~1KB declarative JavaScript library for formatting, accessibility, data binding, and drag-drop via HTML attributes. Zero deps, 60 FPS.">
+  <title>genX — Declarative HTML Attributes for Reactive Web UI</title>
+  <meta name="description" content="genX is a ~1KB, zero-dependency JS library: 9 modules and 50+ WCAG-accessible UI components controlled via HTML attributes at 60 FPS. Try the live demo.">
 
   <!-- SEO Meta Tags -->
   <meta name="keywords" content="JavaScript library, HTML attributes, declarative UI, frontend framework, accessibility, WCAG, data binding, drag and drop, formatting, lightweight JavaScript, no dependencies">
@@ -15,8 +15,8 @@
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://genx.software/">
-  <meta property="og:title" content="genX - The Tailwind of Frontend Behavior">
-  <meta property="og:description" content="Declarative JavaScript via HTML attributes. Formatting, accessibility, data binding, tables, drag-drop — all without writing JavaScript. ~1KB bootloader, zero dependencies.">
+  <meta property="og:title" content="genX — Declarative HTML Attributes for Reactive Web UI">
+  <meta property="og:description" content="genX is a ~1KB, zero-dependency JS library: 9 modules and 50+ WCAG-accessible UI components controlled via HTML attributes at 60 FPS. Try the live demo.">
   <meta property="og:image" content="https://genx.software/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -25,8 +25,8 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://genx.software/">
-  <meta name="twitter:title" content="genX - The Tailwind of Frontend Behavior">
-  <meta name="twitter:description" content="Declarative JavaScript via HTML attributes. Formatting, accessibility, data binding, tables, drag-drop — all without writing JavaScript.">
+  <meta name="twitter:title" content="genX — Declarative HTML Attributes for Reactive Web UI">
+  <meta name="twitter:description" content="genX is a ~1KB, zero-dependency JS library: 9 modules and 50+ WCAG-accessible UI components controlled via HTML attributes at 60 FPS. Try the live demo.">
   <meta name="twitter:image" content="https://genx.software/og-image.png">
 
   <!-- Favicon -->
@@ -73,47 +73,91 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "genX",
-    "description": "The Tailwind of Frontend Behavior - Declarative JavaScript library for formatting, accessibility, data binding, and more via HTML attributes, built on DATAOS (DOM As The Authority On State)",
-    "url": "https://genx.software",
-    "about": {
-      "@type": "DefinedTerm",
-      "@id": "https://dataos.software/#term",
-      "name": "DATAOS",
-      "alternateName": "DOM As The Authority On State",
-      "url": "https://dataos.software/"
-    },
-    "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Any",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "author": {
-      "@type": "Person",
-      "@id": "https://adamzacharywasserman.com/#person",
-      "name": "Adam Zachary Wasserman",
-      "url": "https://adamzacharywasserman.com",
-      "sameAs": [
-        "https://adamzacharywasserman.com",
-        "https://orcid.org/0009-0002-8865-6583",
-        "https://github.com/adamzwasserman",
-        "https://www.wikidata.org/wiki/Q140256458"
-      ]
-    },
-    "license": "https://opensource.org/licenses/MIT",
-    "programmingLanguage": "JavaScript",
-    "softwareVersion": "1.0.0-alpha",
-    "featureList": [
-      "Currency, date, and number formatting",
-      "WCAG 2.1 AA accessibility",
-      "Reactive data binding",
-      "Drag and drop",
-      "Table sorting and filtering",
-      "Loading states and skeletons",
-      "Client-side routing"
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://genx.software/#software",
+        "name": "genX",
+        "description": "The Tailwind of Frontend Behavior - Declarative JavaScript library for formatting, accessibility, data binding, and more via HTML attributes, built on DATAOS (DOM As The Authority On State)",
+        "url": "https://genx.software",
+        "dateModified": "2026-12-11",
+        "about": {
+          "@type": "DefinedTerm",
+          "@id": "https://dataos.software/#term",
+          "name": "DATAOS",
+          "alternateName": "DOM As The Authority On State",
+          "url": "https://dataos.software/"
+        },
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "@id": "https://adamzacharywasserman.com/#person",
+          "name": "Adam Zachary Wasserman",
+          "url": "https://adamzacharywasserman.com",
+          "sameAs": [
+            "https://adamzacharywasserman.com",
+            "https://orcid.org/0009-0002-8865-6583",
+            "https://github.com/adamzwasserman",
+            "https://www.wikidata.org/wiki/Q140256458"
+          ]
+        },
+        "license": "https://opensource.org/licenses/MIT",
+        "programmingLanguage": "JavaScript",
+        "softwareVersion": "1.0.0-alpha",
+        "featureList": [
+          "Currency, date, and number formatting",
+          "WCAG 2.1 AA accessibility",
+          "Reactive data binding",
+          "Drag and drop",
+          "Table sorting and filtering",
+          "Loading states and skeletons",
+          "Client-side routing"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://genx.software/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is genX?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "genX is a zero-dependency JavaScript library that adds reactive frontend behavior through declarative HTML attributes. Built on DATAOS (DOM As The Authority On State), it handles formatting, accessibility, data binding, tables, drag-and-drop, routing, and 50+ UI components without custom boilerplate JavaScript."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How big is genX and how does it load?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The genX bootloader is approximately 1KB. It scans your HTML on page load and dynamically loads only the modules your page actually uses, targeting sub-16ms operations at 60 FPS."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What modules are included in genX?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "genX includes nine modules: fmtX for currency, date, number, and phone formatting; accX for WCAG 2.1 AA accessibility; loadX for loading states and skeletons; navX for client-side routing; dragX for drag and drop; bindX for reactive data binding; tableX for sorting, filtering, and pagination; smartX for auto-detection formatting; and uiX for 50+ declarative UI components."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does genX work with React, Vue, Django, Rails, or plain HTML?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Because genX operates purely on HTML attributes in the browser with zero external dependencies, it works in static HTML sites, server-rendered apps like Django or Rails, and single-page frameworks like React or Vue."
+            }
+          }
+        ]
+      }
     ]
   }
   </script>
@@ -329,6 +373,30 @@ document.querySelectorAll('.price').forEach(el => {
             <div class="feature__prefix">Compatible</div>
             <h3 class="feature__title">Works Everywhere</h3>
             <p class="feature__desc">Static sites, SPAs, server-rendered apps. Vanilla HTML, React, Vue, Django, Rails &mdash; wherever you have HTML.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--white" id="faq">
+      <div class="container">
+        <h2 class="text-center mb-lg">Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>What is genX?</h3>
+            <p>genX is a zero-dependency JavaScript library that adds reactive frontend behavior through declarative HTML attributes. Built on DATAOS (DOM As The Authority On State), it handles formatting, accessibility, data binding, tables, drag-and-drop, routing, and 50+ UI components without custom boilerplate JavaScript.</p>
+          </div>
+          <div class="faq-item">
+            <h3>How big is genX and how does it load?</h3>
+            <p>The genX bootloader is approximately 1KB. It scans your HTML on page load and dynamically loads only the modules your page actually uses, targeting sub-16ms operations at 60 FPS.</p>
+          </div>
+          <div class="faq-item">
+            <h3>What modules are included in genX?</h3>
+            <p>genX includes nine modules: fmtX for currency, date, number, and phone formatting; accX for WCAG 2.1 AA accessibility; loadX for loading states and skeletons; navX for client-side routing; dragX for drag and drop; bindX for reactive data binding; tableX for sorting, filtering, and pagination; smartX for auto-detection formatting; and uiX for 50+ declarative UI components.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Does genX work with React, Vue, Django, Rails, or plain HTML?</h3>
+            <p>Yes. Because genX operates purely on HTML attributes in the browser with zero external dependencies, it works in static HTML sites, server-rendered apps like Django or Rails, and single-page frameworks like React or Vue.</p>
           </div>
         </div>
       </div>
