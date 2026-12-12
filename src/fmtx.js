@@ -607,6 +607,7 @@
                 } catch (error) {
                     const raw = element.getAttribute(`${pref}raw`);
                     if (raw !== null) writeDisplay(element, raw);
+                    console.warn(error.message);
                     reportFault(error);
                 }
             },

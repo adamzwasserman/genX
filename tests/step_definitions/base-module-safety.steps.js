@@ -22,7 +22,7 @@ const MODULE_CONFIG = {
         globalName: 'FormatX',
         factoryName: 'fxXFactory',
         globals: ['FormatX', 'fxXFactory'],
-        api: ['format', 'formatElement', 'unformatElement', 'scan', 'destroy'],
+        api: ['format', 'formatResult', 'formatElement', 'unformatElement', 'scan', 'scanTargets', 'destroy'],
         internals: ['initFormatX', 'formatElement', 'scanElements', 'createObserver', 'format', 'unformatElement', 'formatSelector', 'parseNumber', 'parseDate', 'convertInput'],
         sampleAttribute: 'fx-format'
     },

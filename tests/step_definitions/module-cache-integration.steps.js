@@ -45,6 +45,12 @@ const SPY = () => {
             }
             return result;
         };
+        const readLoaded = api.readLoadedConfig;
+        if (readLoaded) api.readLoadedConfig = function (el, prefix) {
+            const result = readLoaded.call(this, el, prefix);
+            window.__mc.calls.push({ id: el && el.id, hit: Object.keys(result).length > 0 });
+            return result;
+        };
         api.__mcWrapped = true;
     });
 };

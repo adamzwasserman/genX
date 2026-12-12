@@ -340,11 +340,12 @@
         // after initial load never get formatted".
         for (const prefix of Object.keys(moduleApis)) {
             const api = moduleApis[prefix];
-            if (api?.scanTargets) api.scanTargets(elements);
-            else if (api && typeof api.scan === 'function') {
-                try { api.scan(root); } catch (err) {
-                    console.error(`genX: ${prefix} scan failed during rescan`, err);
-                }
+            try {
+                if (api?.scanTargets) api.scanTargets(elements);
+                else api?.scan?.(root);
+            } catch (error) {
+                console.error(`genX: ${prefix} scan failed during rescan`, error);
+                window.dispatchEvent(new CustomEvent('genx:error', { detail: { module: prefix, error } }));
             }
         }
 
