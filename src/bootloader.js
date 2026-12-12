@@ -206,6 +206,12 @@
         return parserPromises[style];
     };
 
+    const readElementConfig = (el, prefix, parsers, styles) =>
+        ['class', 'verbose', 'colon', 'json'].reduce((current, style) =>
+            !styles || styles.includes(style)
+                ? parsers[style]?.parse?.(el, prefix, current) ?? current
+                : current, {});
+
     /** Load all needed parsers in parallel */
     const loadParsers = async (styles) => {
         const entries = await Promise.all(
@@ -274,7 +280,8 @@
         const factory = await load(prefix);
         if (!factory) return null;
         // DATAOS: prefer autoInit (extracts state from DOM) over init (requires pre-built data)
-        const moduleConfig = config.modules?.[prefix] || {};
+        const moduleConfig = { ...config.modules?.[prefix] };
+        if (prefix === 'fx' && window.domxBridge) moduleConfig.observeInsertions = false;
         const api = factory.autoInit
             ? factory.autoInit(document.body, moduleConfig)
             : factory.init
@@ -333,7 +340,8 @@
         // after initial load never get formatted".
         for (const prefix of Object.keys(moduleApis)) {
             const api = moduleApis[prefix];
-            if (api && typeof api.scan === 'function') {
+            if (api?.scanTargets) api.scanTargets(elements);
+            else if (api && typeof api.scan === 'function') {
                 try { api.scan(root); } catch (err) {
                     console.error(`genX: ${prefix} scan failed during rescan`, err);
                 }
@@ -438,6 +446,13 @@
         failed: () => Array.from(failed.keys()),
         getFactory: (prefix) => factories[prefix],
         getConfig: (el) => parseMap.get(el) || null,
+        readConfig: async (el, prefix) => readElementConfig(el, prefix, await loadParsers(detectNotationStyles([el]))),
+        readConfigIfReady(el, prefix) {
+            const styles = detectNotationStyles([el]);
+            if (styles.some(style => !parserCache[style])) return null;
+            return readElementConfig(el, prefix, parserCache, styles);
+        },
+        readLoadedConfig: (el, prefix) => readElementConfig(el, prefix, parserCache),
         detectNotationStyles, loadParsers, parseElements,
         buildSelector, detectPrefix, scheduleOnce
     };

@@ -470,7 +470,7 @@ Then('the file size should be within the size-limit budget', async function() {
 });
 
 // Scenario: No framework dependencies
-const SHIPPED = ['src/bootloader.bundle.js', 'src/bootloader.js', 'src/domx-bridge.js'];
+const SHIPPED = ['src/bootloader.bundle.js', 'src/bootloader.js', 'src/cloak.js', 'src/domx-bridge.js'];
 
 Given('the bootloader code', async function() {
     this.shipped = Object.fromEntries(SHIPPED.map(f => [f, fs.readFileSync(f, 'utf8')]));

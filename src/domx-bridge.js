@@ -20,78 +20,81 @@
     // Whether we've connected to domx
     let connected = false;
 
-    /**
-     * Filter mutations based on module's attribute filter
-     * @param {MutationRecord[]} mutations - All mutations from domx
-     * @param {string[]} attributeFilter - Attribute prefixes to filter (e.g., ['fx-'])
-     * @returns {MutationRecord[]} Filtered mutations relevant to this module
-     */
-    function filterMutations(mutations, attributeFilter) {
-        if (!attributeFilter || attributeFilter.length === 0) {
-            return mutations;
+    let childRoutes = new Map();
+    let filteredChildSubscribers = 0;
+
+    function refreshChildRoutes() {
+        childRoutes = new Map();
+        filteredChildSubscribers = 0;
+        for (const subscription of subscriptions.values()) {
+            const { childList, attributeFilter } = subscription.options;
+            if (!childList || attributeFilter.length === 0) continue;
+            filteredChildSubscribers++;
+            for (const prefix of attributeFilter) {
+                const key = prefix[0] ?? '';
+                if (!childRoutes.has(key)) childRoutes.set(key, []);
+                childRoutes.get(key).push({ prefix, subscription });
+            }
         }
-
-        return mutations.filter(mutation => {
-            // For childList mutations, check if any added nodes have matching attributes
-            if (mutation.type === 'childList') {
-                const addedNodes = Array.from(mutation.addedNodes || []);
-                const hasMatchingNode = addedNodes.some(node => {
-                    if (node.nodeType !== 1) return false; // Element nodes only
-
-                    // Check if element has any attribute matching our filter
-                    const attrs = Array.from(node.attributes || []);
-                    return attrs.some(attr =>
-                        attributeFilter.some(prefix => attr.name.startsWith(prefix))
-                    );
-                });
-
-                // Also check descendants of added nodes
-                const hasMatchingDescendant = addedNodes.some(node => {
-                    if (node.nodeType !== 1) return false;
-                    const descendants = node.querySelectorAll ?
-                        Array.from(node.querySelectorAll('*')) : [];
-                    return descendants.some(desc => {
-                        const attrs = Array.from(desc.attributes || []);
-                        return attrs.some(attr =>
-                            attributeFilter.some(prefix => attr.name.startsWith(prefix))
-                        );
-                    });
-                });
-
-                return hasMatchingNode || hasMatchingDescendant;
-            }
-
-            // For attribute mutations, check if the attribute matches our filter
-            if (mutation.type === 'attributes') {
-                return attributeFilter.some(prefix =>
-                    mutation.attributeName && mutation.attributeName.startsWith(prefix)
-                );
-            }
-
-            // For characterData, pass through (modules can filter further if needed)
-            return mutation.type === 'characterData';
-        });
     }
 
-    /**
-     * Central mutation handler - dispatches to all subscribed modules
-     * @param {MutationRecord[]} mutations - Mutations from domx
-     */
+    function matchElement(element, matched) {
+        const wildcardRoutes = childRoutes.get('');
+        if (element.attributes.length && wildcardRoutes) {
+            for (const { subscription } of wildcardRoutes) matched.add(subscription);
+        }
+        for (const attribute of element.attributes) {
+            const name = attribute.name;
+            const routes = childRoutes.get(name[0]);
+            if (!routes) continue;
+            for (const { prefix, subscription } of routes) {
+                if (name.startsWith(prefix)) matched.add(subscription);
+            }
+        }
+    }
+
+    function matchAddedNodes(addedNodes) {
+        const matched = new Set();
+        if (!filteredChildSubscribers) return matched;
+        for (const node of addedNodes) {
+            if (node.nodeType !== 1) continue;
+            matchElement(node, matched);
+            if (matched.size === filteredChildSubscribers) break;
+            for (const descendant of node.querySelectorAll('*')) {
+                matchElement(descendant, matched);
+                if (matched.size === filteredChildSubscribers) return matched;
+            }
+        }
+        return matched;
+    }
+
     function handleMutations(mutations) {
-        for (const [moduleId, subscription] of subscriptions) {
-            const { callback, options } = subscription;
-
-            // Filter mutations based on module's attribute filter
-            const filtered = options.childList && !options.attributeFilter ?
-                mutations : // childList-only subscriptions get all mutations
-                filterMutations(mutations, options.attributeFilter);
-
-            if (filtered.length > 0) {
-                try {
-                    callback(filtered);
-                } catch (error) {
-                    console.error(`[domx-bridge] Error in ${moduleId} callback:`, error);
+        const batches = Array.from(subscriptions, ([moduleId, subscription]) => ({
+            moduleId, subscription, records: []
+        }));
+        for (const mutation of mutations) {
+            const isChildList = mutation.type === 'childList';
+            const matched = isChildList ? matchAddedNodes(mutation.addedNodes || []) : null;
+            for (const { subscription, records } of batches) {
+                const { attributeFilter, childList } = subscription.options;
+                if (isChildList) {
+                    if (childList && (!attributeFilter.length || matched.has(subscription))) records.push(mutation);
+                } else if (!attributeFilter.length || mutation.type === 'characterData'
+                    || (mutation.type === 'attributes' && mutation.attributeName
+                        && attributeFilter.some(prefix => mutation.attributeName.startsWith(prefix)))) {
+                    records.push(mutation);
                 }
+            }
+        }
+        for (const { moduleId, subscription, records } of batches) {
+            if (!records.length || subscriptions.get(moduleId) !== subscription) continue;
+            const { callback } = subscription;
+            try {
+                callback(records);
+            } catch (error) {
+                window.dispatchEvent(new CustomEvent('genx:error', {
+                    detail: { module: moduleId, error }
+                }));
             }
         }
     }
@@ -100,7 +103,7 @@
      * Connect to domx - called when first subscription is made
      */
     function connect() {
-        if (connected) return;
+        if (connected || subscriptions.size === 0) return;
 
         const domx = window.domx;
         if (!domx || typeof domx.on !== 'function') {
@@ -147,13 +150,15 @@
         }
 
         // Store subscription
-        subscriptions.set(moduleId, {
+        const subscription = {
             callback,
             options: {
-                attributeFilter: options.attributeFilter || [],
-                childList: options.childList !== false // Default to true
+                attributeFilter: [...(options.attributeFilter ?? [])],
+                childList: options.childList !== false
             }
-        });
+        };
+        subscriptions.set(moduleId, subscription);
+        refreshChildRoutes();
 
         // Connect to domx if not already connected
         if (!connected && subscriptions.size === 1) {
@@ -167,7 +172,9 @@
 
         // Return unsubscribe function
         return function unsubscribe() {
+            if (subscriptions.get(moduleId) !== subscription) return;
             subscriptions.delete(moduleId);
+            refreshChildRoutes();
 
             // If no more subscriptions, disconnect from domx
             if (subscriptions.size === 0 && domxUnsubscribe) {
@@ -184,6 +191,7 @@
      */
     function unsubscribe(moduleId) {
         subscriptions.delete(moduleId);
+        refreshChildRoutes();
 
         if (subscriptions.size === 0 && domxUnsubscribe) {
             domxUnsubscribe();
