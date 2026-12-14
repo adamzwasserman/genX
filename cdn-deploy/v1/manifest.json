@@ -1,9 +1,9 @@
 {
-  "version": "2026-12-07T19:22:25.548Z",
-  "bootloader": "bootloader.2f24e753.min.js",
+  "version": "2026-12-14T15:44:45.249Z",
+  "bootloader": "bootloader.68a2541d.min.js",
   "cloak": "cloak.e5b821a5.min.js",
   "modules": {
-    "fmtx": "fmtx.f56b8d20.min.js",
+    "fmtx": "fmtx.02abe306.min.js",
     "accx": "accx.7818abf9.min.js",
     "bindx": "bindx.9efb7bbf.min.js",
     "dragx": "dragx.ccbd9d06.min.js",
